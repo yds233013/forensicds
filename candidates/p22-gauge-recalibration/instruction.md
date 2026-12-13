@@ -17,3 +17,5 @@ the supply quality agreement and the table dictionary. `data/inspection.sqlite` 
 Leave the repaired package in place, with `python -m quality report --db data/inspection.sqlite --out out`
 producing the outputs. Your recommendation will be reviewed against the evidence in the workspace, so the
 numbers you report must be the ones the evidence supports.
+
+Your work is checked in a clean copy of this environment: only the contents of `/workspace` are carried over, so packages installed or files left elsewhere will not be there.

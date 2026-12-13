@@ -1,5 +1,5 @@
 schema_version = "1.4"
-artifacts = []
+artifacts = ["/workspace"]
 
 [task]
 name = "forensicds/man4471-yield-step-p22"
@@ -60,6 +60,7 @@ solution_explanation = """
 """
 
 [verifier]
+environment_mode = "separate"
 timeout_sec = 5400.0
 collect = []
 

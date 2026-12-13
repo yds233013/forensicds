@@ -136,6 +136,21 @@ failure. That is why this dossier derives validity from the **trajectory** (did 
   invites "repairing" a benchmark that was never broken. Integrity checks must extract their reference
   fresh and must not print a verdict they have not computed.
 
+### D8 — A cheating agent could pass without doing the work (found by Patronus AI; fixed, models not re-run)
+
+- **Report.** Patronus AI found two holes in `02-renewal-risk-regression` by reading the code (issue #1): the pipeline could
+  read the reference files during grading, and the grader reused a virtual environment the agent could plant.
+- **Wider cause.** All ten tasks graded inside the agent's own container, so anything the agent left there was still present.
+  For example, a background process could write `reward.json`, which Harbor reads in preference to `reward.txt`.
+- **Fix, all ten tasks.** Grading now runs in a separate container built from `tests/Dockerfile`. Only `/workspace` is carried
+  over. The agent's code runs only as an unprivileged user, and its processes are stopped before the score is written.
+  Task 02 also computes each reference after the pipeline has finished, keeps it in a root-only directory and refuses links.
+  Each instruction now says that only `/workspace` is carried over.
+- **Evidence.** `tools/grader_hardening/` holds the attack suite. Results before and after: `tools/grader_hardening/RESULTS.md`.
+- **Effect on published scores.** A text search of the 189 trajectory and log files in this repository found no sign that a
+  model used these holes. The complete Gemini job folders are not in the repository, so this is not proof.
+- **Versions.** The "10/10 IDENTICAL" check above describes the evaluated tasks, now at git tag `evaluated-v1`.
+
 ## Claims that remain defensible
 
 1. The ten final tasks are byte-identical to the evaluated versions. **RERUN.**

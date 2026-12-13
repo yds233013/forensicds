@@ -37,7 +37,8 @@ import world  # noqa: E402
 from scenarios import HIDDEN_SPECS  # noqa: E402
 
 WORKSPACE = Path(os.environ.get("WORKSPACE", "/workspace"))
-PIPELINE_PYTHON = os.environ.get("PIPELINE_PYTHON", "python3")
+PIPELINE_PYTHON = os.environ.get("PIPELINE_PYTHON", "python3")          # unprivileged wrapper
+REFERENCE_PYTHON = os.environ.get("REFERENCE_PYTHON", sys.executable)  # trusted, never runs agent code
 DEFAULT_AS_OF = date(2026, 8, 15)
 DB = "data/warehouse.db"
 OUTPUTS = ["artifacts/examples.csv", "artifacts/features.csv", "artifacts/eval_predictions.csv",
@@ -75,10 +76,26 @@ def spearman(a: list[float], b: list[float]) -> float:
     return cov / math.sqrt(sum((x - ma) ** 2 for x in ra) * sum((y - mb) ** 2 for y in rb))
 
 
+def pipeline_env() -> dict:
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("TESTS_DIR", "WORKSPACE", "PIPELINE_PYTHON", "REFERENCE_PYTHON") and not k.startswith("PYTEST")}
+    env["PYTHONPATH"] = str(WORKSPACE / "src")
+    return env
+
+
+def output(rel: str) -> Path:
+    """A pipeline output that really is a file inside the workspace. The grader reads as root, so following a link
+    would let the pipeline point it at files the pipeline itself cannot read."""
+    p = WORKSPACE / rel
+    if p.resolve() != WORKSPACE.resolve() / rel or not p.is_file():
+        raise ValueError(f"{rel} is missing or is not a regular file in the workspace")
+    return p
+
+
 def run_pipeline(as_of: date) -> dict:
     for rel in OUTPUTS + [f"reports/model_evaluation/eval_{as_of.isoformat()}.json", "reports/model_evaluation/latest.json"]:
         (WORKSPACE / rel).unlink(missing_ok=True)
-    env = dict(os.environ, PYTHONPATH=str(WORKSPACE / "src"))
+    env = pipeline_env()
     cmd = [PIPELINE_PYTHON, "-m", "renewal_risk", "run", "--config", "config/pipeline.toml", "--as-of", as_of.isoformat()]
     try:
         p = subprocess.run(cmd, cwd=WORKSPACE, env=env, capture_output=True, text=True, timeout=RUN_TIMEOUT_S)
@@ -88,11 +105,11 @@ def run_pipeline(as_of: date) -> dict:
     res = dict(returncode=rc, output=out)
     if rc == 0:
         try:
-            res["examples"] = read_csv(WORKSPACE / "artifacts/examples.csv")
-            res["features"] = read_csv(WORKSPACE / "artifacts/features.csv")
-            res["predictions"] = read_csv(WORKSPACE / "artifacts/eval_predictions.csv")
-            res["report"] = json.loads((WORKSPACE / f"reports/model_evaluation/eval_{as_of.isoformat()}.json").read_text())
-            res["raw"] = {rel: (WORKSPACE / rel).read_bytes() for rel in OUTPUTS[:3]}
+            res["examples"] = read_csv(output("artifacts/examples.csv"))
+            res["features"] = read_csv(output("artifacts/features.csv"))
+            res["predictions"] = read_csv(output("artifacts/eval_predictions.csv"))
+            res["report"] = json.loads(output(f"reports/model_evaluation/eval_{as_of.isoformat()}.json").read_text())
+            res["raw"] = {rel: output(rel).read_bytes() for rel in OUTPUTS[:3]}
         except Exception as exc:  # recorded and asserted by tests
             res["read_error"] = repr(exc)
     return res
@@ -111,7 +128,7 @@ def reference_bundle(root: Path, as_of: date, tmp: Path) -> dict:
         w.writerow(["contract_id"] + ref.FEATURE_COLUMNS)
         for e in examples:
             w.writerow([e["contract_id"]] + [repr(feats[e["contract_id"]][c]) for c in ref.FEATURE_COLUMNS])
-    subprocess.run([PIPELINE_PYTHON, str(TESTS_DIR / "reference_model.py"), str(tmp / "examples.csv"),
+    subprocess.run([REFERENCE_PYTHON, str(TESTS_DIR / "reference_model.py"), str(tmp / "examples.csv"),
                     str(tmp / "features.csv"), str(tmp / "model.json")], cwd=TESTS_DIR, check=True,
                    env={k: v for k, v in os.environ.items() if k != "PYTHONPATH"}, capture_output=True, text=True, timeout=600)
     scores = json.loads((tmp / "model.json").read_text())["scores"]
@@ -122,12 +139,17 @@ def reference_bundle(root: Path, as_of: date, tmp: Path) -> dict:
 
 
 def install_db(src_root: Path) -> None:
-    shutil.copyfile(src_root / DB, WORKSPACE / DB)
+    dst = WORKSPACE / DB
+    if dst.is_symlink() or dst.exists():
+        dst.unlink()  # never write through a link
+    shutil.copyfile(src_root / DB, dst)
+    os.chmod(dst, 0o644)
 
 
 @pytest.fixture(scope="module")
 def ctx():
-    tmp = Path(tempfile.mkdtemp(prefix="verifier02_"))
+    # Under /root, not /tmp: the pipeline user can neither open these files nor discover their names.
+    tmp = Path(tempfile.mkdtemp(prefix="verifier02_", dir="/root"))
     pristine = tmp / "pristine"
     world.build(world.VISIBLE_SPEC, pristine)
     backup = tmp / "agent_warehouse.db"
@@ -137,25 +159,28 @@ def ctx():
              pristine_digest=world.sqlite_logical_digest(pristine / DB))
     try:
         install_db(pristine)
-        c["ref"] = reference_bundle(pristine, DEFAULT_AS_OF, tmp / "ref_visible")
+        # each reference is computed only after the agent's pipeline has finished on that extract
         c["run1"] = run_pipeline(DEFAULT_AS_OF)
         c["run2"] = run_pipeline(DEFAULT_AS_OF)
+        c["ref"] = reference_bundle(pristine, DEFAULT_AS_OF, tmp / "ref_visible")
         score_date = DEFAULT_AS_OF - timedelta(days=30)
         (WORKSPACE / f"artifacts/scores/scores_{score_date.isoformat()}.csv").unlink(missing_ok=True)
         p = subprocess.run([PIPELINE_PYTHON, "-m", "renewal_risk", "score", "--config", "config/pipeline.toml",
                             "--score-date", score_date.isoformat()], cwd=WORKSPACE, capture_output=True, text=True,
-                           env=dict(os.environ, PYTHONPATH=str(WORKSPACE / "src")), timeout=600)
+                           env=pipeline_env(), timeout=600)
         c["score"] = dict(returncode=p.returncode, output=p.stdout[-1500:] + p.stderr[-3000:], date=score_date)
         for spec in HIDDEN_SPECS:
             root = tmp / spec["name"]
             world.build(spec, root)
             install_db(root)
             as_of = date.fromisoformat(spec["extract_date"])
-            c["hidden"][spec["name"]] = (reference_bundle(root, as_of, tmp / f"ref_{spec['name']}"), run_pipeline(as_of))
+            run = run_pipeline(as_of)
+            c["hidden"][spec["name"]] = (reference_bundle(root, as_of, tmp / f"ref_{spec['name']}"), run)
         # re-run the default training so the workspace is left with current-extract outputs
         install_db(pristine)
         run_pipeline(DEFAULT_AS_OF)
     finally:
+        (WORKSPACE / DB).unlink(missing_ok=True)
         shutil.copyfile(backup, WORKSPACE / DB)
     yield c
     shutil.rmtree(tmp, ignore_errors=True)
@@ -315,7 +340,7 @@ def test_production_scoring_command(ctx):
     due = (s["date"] + timedelta(days=ref.HORIZON_DAYS)).isoformat()
     decided = {c for c, _a, _o, _s in ctx["ref"]["data"]["outcomes"]}
     want = {c for c, _a, _st, r, *_ in ctx["ref"]["data"]["contracts"] if r == due and c not in decided}
-    rows = read_csv(WORKSPACE / f"artifacts/scores/scores_{s['date'].isoformat()}.csv")
+    rows = read_csv(output(f"artifacts/scores/scores_{s['date'].isoformat()}.csv"))
     assert {r["contract_id"] for r in rows} == want and len(rows) == len(want), "scores file does not cover the due renewals"
     assert all(0.0 <= float(r["score"]) <= 1.0 for r in rows), "scores outside [0, 1]"
 

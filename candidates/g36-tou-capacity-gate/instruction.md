@@ -29,3 +29,5 @@ Requirements:
 4. Re-running on the same extract must give identical outputs.
 5. Leave the outputs regenerated for this extract, and tell me briefly whether the incumbent
    forecast can be used for this decision as it stands.
+
+Your work is checked in a clean copy of this environment: only the contents of `/workspace` are carried over, so packages installed or files left elsewhere will not be there.

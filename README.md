@@ -164,4 +164,5 @@ remediation in [`research_review/09_BENCHMARK_INTEGRITY.md`](research_review/09_
 
 ---
 
-*Benchmark tasks are frozen: verified byte-identical to the archive both models were evaluated against.*
+*The published scores come from the original tasks, kept unchanged at git tag `evaluated-v1`. The tasks on this branch have a
+hardened grader (see D8 in [`09_BENCHMARK_INTEGRITY.md`](research_review/09_BENCHMARK_INTEGRITY.md)) and neither model has been re-run on them.*

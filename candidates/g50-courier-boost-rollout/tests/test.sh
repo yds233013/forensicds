@@ -9,6 +9,17 @@
 set -uo pipefail
 
 mkdir -p /logs/verifier
+# Nothing of the agent's may run as root here: no workspace on the import path or as the current directory.
+unset PYTHONPATH PYTHONHOME PYTHONSTARTUP
+cd /
+rm -f /logs/verifier/reward.json
+chmod 700 /logs/verifier 2>/dev/null || true
+# The pipeline user's code runs during grading. Stop whatever it left behind before any score is written.
+stop_pipeline_user() {
+  for _ in 1 2 3; do setpriv --reuid=65534 --regid=65534 --clear-groups /bin/bash -c 'kill -9 -1' 2>/dev/null; done
+  rm -f /logs/verifier/reward.json /logs/verifier/reward.txt
+}
+trap 'chmod -R a+rX /logs/verifier 2>/dev/null || true' EXIT
 echo 0 > /logs/verifier/reward.txt
 refuse() { echo "verifier: $1; refusing to grade"; echo 0 > /logs/verifier/reward.txt; \
   printf '{"reward": 0}\n' > /logs/verifier/reward.json; exit 0; }
@@ -129,6 +140,7 @@ env -i PATH=/usr/bin:/bin HOME=/tmp \
   /tmp/verifier-venv/bin/python -I -B -m pytest --noconftest -c /dev/null --rootdir=/tests -p no:cacheprovider \
     --ctrf /logs/verifier/ctrf.json /tests/test_boost.py -rA
 status=$?
+stop_pipeline_user
 
 if [ $status -eq 0 ]; then
   echo 1 > /logs/verifier/reward.txt

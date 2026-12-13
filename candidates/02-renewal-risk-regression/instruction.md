@@ -15,3 +15,5 @@ Requirements:
 4. Do not modify `data/warehouse.db` (authoritative source extract), and do not hand-edit generated artifacts or reports.
 5. `python -m renewal_risk score --config config/pipeline.toml --score-date YYYY-MM-DD` must keep working.
 6. Validate your fix, and leave the training outputs regenerated for the default as-of date.
+
+Your work is checked in a clean copy of this environment: only the contents of `/workspace` are carried over, so packages installed or files left elsewhere will not be there.

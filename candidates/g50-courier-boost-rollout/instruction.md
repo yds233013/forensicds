@@ -22,3 +22,5 @@ Constraints:
 2. Use the metric definitions in `docs/metric_definitions.md` as given. Do not redefine the late-delivery
    rate, change the promise window, or drop markets or weeks to move a number.
 3. The decision must follow the rule in the rollout memo as written.
+
+Your work is checked in a clean copy of this environment: only the contents of `/workspace` are carried over, so packages installed or files left elsewhere will not be there.

@@ -18,3 +18,5 @@ dictionary; `notes/` holds category correspondence. `data/service.sqlite` is rea
 Leave the package in place, with `python -m service fill --db data/service.sqlite --out out` producing the
 outputs. Your position will be reviewed against the evidence in the workspace, so each figure and each
 conclusion must be one the evidence supports.
+
+Your work is checked in a clean copy of this environment: only the contents of `/workspace` are carried over, so packages installed or files left elsewhere will not be there.
