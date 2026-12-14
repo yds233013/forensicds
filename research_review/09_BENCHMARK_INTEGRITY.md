@@ -146,7 +146,8 @@ failure. That is why this dossier derives validity from the **trajectory** (did 
   over. The agent's code runs only as an unprivileged user, and its processes are stopped before the score is written.
   Task 02 also computes each reference after the pipeline has finished, keeps it in a root-only directory and refuses links.
   Each instruction now says that only `/workspace` is carried over.
-- **Evidence.** `tools/grader_hardening/` holds the attack suite. Results before and after: `tools/grader_hardening/RESULTS.md`.
+  The agent itself also works as an ordinary user instead of root.
+- **Evidence.** `tools/grader_hardening/` holds the attack suite. The reference-file hole was confirmed by running it: full marks before, 0 after. Results before and after: `tools/grader_hardening/RESULTS.md`.
 - **Effect on published scores.** A text search of the 189 trajectory and log files in this repository found no sign that a
   model used these holes. The complete Gemini job folders are not in the repository, so this is not proof.
 - **Versions.** The "10/10 IDENTICAL" check above describes the evaluated tasks, now at git tag `evaluated-v1`.

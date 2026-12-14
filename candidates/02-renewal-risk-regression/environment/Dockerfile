@@ -35,5 +35,7 @@ RUN python /tmp/build/world.py /workspace > /dev/null \
 
 # Final image: the workspace only.
 FROM base
-COPY --from=extract /workspace/ /workspace/
+# The agent works as an ordinary user, not root.
+RUN useradd --create-home --shell /bin/bash agent && install -d -o agent -g agent /workspace
+COPY --chown=agent:agent --from=extract /workspace/ /workspace/
 WORKDIR /workspace

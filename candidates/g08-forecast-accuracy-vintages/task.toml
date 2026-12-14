@@ -102,6 +102,7 @@ collect = []
 [verifier.env]
 
 [agent]
+user = "agent"
 timeout_sec = 3600.0
 
 [environment]

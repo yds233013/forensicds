@@ -20,6 +20,11 @@ tag `evaluated-v1`. Cells show the reward before -> after.
 Before the fix, 10 of 10 tasks could be passed without doing the work. After it, none of these attacks passes and all ten correct
 solutions do. "no score" means the attack corrupted the reward file and Harbor recorded no reward.
 
-Limits: these are the attacks we thought of, not a proof that none exists. Only one correct solution per task was tested. The
-attack in which a task 02 pipeline copies the reference files it finds during grading was not run on its own; the fix removes that
-access.
+Task 02 has a fifth attack, `refs`: the submitted pipeline copies the reference files it finds while being graded. Patronus AI
+reported that access from reading the code. It was real: 1 (19 of 19 checks) -> 0.
+
+All "after" cells were run on the final version, in which the agent also works as an ordinary user (`[agent] user = "agent"`)
+instead of root. With an invalid API key, `gemini-cli` and `claude-code` both installed and started as that user on `g50`; the
+other nine tasks were not checked this way. No model has been re-run on the fixed tasks.
+
+Limits: these are the attacks we thought of, not a proof that none exists. Only one correct solution per task was tested.
