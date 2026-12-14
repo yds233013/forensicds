@@ -28,3 +28,7 @@ instead of root. With an invalid API key, `gemini-cli` and `claude-code` both in
 other nine tasks were not checked this way. No model has been re-run on the fixed tasks.
 
 Limits: these are the attacks we thought of, not a proof that none exists. Only one correct solution per task was tested.
+
+**Not fixed:** `candidates/` also holds 14 drafts and alternate versions that are not among the ten benchmark tasks. They keep the
+old shared-container grader. Seven were tried with the background, venv and python attacks, and the background attack passed six of
+them (g34, g35, g36-v1.1, g41, g42, g44). Do not use any of the 14 for scoring.
