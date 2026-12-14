@@ -136,7 +136,7 @@ failure. That is why this dossier derives validity from the **trajectory** (did 
   invites "repairing" a benchmark that was never broken. Integrity checks must extract their reference
   fresh and must not print a verdict they have not computed.
 
-### D8 — A cheating agent could pass without doing the work (found by Patronus AI; fixed, models not re-run)
+### D8 — A cheating agent could pass without doing the work (found by Patronus AI; fixed, Gemini re-run)
 
 - **Report.** Patronus AI found two holes in `02-renewal-risk-regression` by reading the code (issue #1): the pipeline could
   read the reference files during grading, and the grader reused a virtual environment the agent could plant.
@@ -151,6 +151,8 @@ failure. That is why this dossier derives validity from the **trajectory** (did 
 - **Evidence.** `tools/grader_hardening/` holds the attack suite. The reference-file hole was confirmed by running it: full marks before, 0 after. Results before and after: `tools/grader_hardening/RESULTS.md`.
 - **Effect on published scores.** A text search of the 189 trajectory and log files in this repository found no sign that a
   model used these holes. The complete Gemini job folders are not in the repository, so this is not proof.
+- **Re-run.** On the fixed tasks Gemini passed 0 of 30 trials (`tools/grader_hardening/GEMINI_RERUN.md`). Claude has not been
+  re-run.
 - **Versions.** The "10/10 IDENTICAL" check above describes the evaluated tasks, now at git tag `evaluated-v1`.
 
 ## Claims that remain defensible

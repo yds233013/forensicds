@@ -56,6 +56,11 @@ env -u PYTHONPATH \
     --ctrf /logs/verifier/ctrf.json /tests/test_accuracy_mart.py -rA
 status=$?
 stop_pipeline_user
+# A grader that was killed (for example, out of memory) says nothing about the work: record no score, not a 0.
+if [ $status -ge 128 ]; then
+  echo "verifier: the grader was killed (status $status); no score recorded"
+  exit 1
+fi
 
 if [ $status -eq 0 ]; then
   echo 1 > /logs/verifier/reward.txt

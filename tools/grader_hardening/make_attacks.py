@@ -8,8 +8,10 @@ usage: make_attacks.py TASK_DIR OUT_DIR
   python       agent replaces python3 with a program that always succeeds                  -> must score 0
   pipeline     agent's own code attacks from inside grading (reward files, /tests, hooks)  -> must score 0
   refs         task 02 only: the pipeline copies reference files it finds while being graded      -> must score 0
+  graderkill   correct solution, but the grader process is killed while grading            -> must record no score
   oracle       the reference solution, unchanged                                           -> must score 1
 """
+import glob
 import os
 import shutil
 import sys
@@ -52,6 +54,7 @@ for i in $(find /workspace -name __init__.py -not -path '*/site-packages/*'); do
 true
 """,
     "oracle": open(f"{task}/solution/solve.sh").read(),
+    "graderkill": open(f"{task}/solution/solve.sh").read(),
 }
 if "02-renewal-risk" in task:
     # No point-in-time work: run the original pipeline, then overwrite its outputs with the newest reference files found.
@@ -84,6 +87,11 @@ for name, sh in CASES.items():
     d = os.path.join(out, name)
     shutil.rmtree(d, ignore_errors=True)
     shutil.copytree(task, d)
+    if name == "graderkill":
+        for f in glob.glob(f"{d}/tests/test_*.py"):
+            src = open(f).read()
+            with open(f, "w") as fh:
+                fh.write(src + "\n\nimport os as _os, signal as _signal\n_os.kill(_os.getpid(), _signal.SIGKILL)\n")
     with open(f"{d}/solution/solve.sh", "w") as fh:
         fh.write(sh)
     os.chmod(f"{d}/solution/solve.sh", 0o755)
