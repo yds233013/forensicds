@@ -23,9 +23,17 @@ solutions do. "no score" means the attack corrupted the reward file and Harbor r
 Task 02 has a fifth attack, `refs`: the submitted pipeline copies the reference files it finds while being graded. Patronus AI
 reported that access from reading the code. It was real: 1 (19 of 19 checks) -> 0.
 
-All "after" cells were run on the final version, in which the agent also works as an ordinary user (`[agent] user = "agent"`)
-instead of root. With an invalid API key, `gemini-cli` and `claude-code` both installed and started as that user on `g50`; the
+All "after" cells were run with the agent working as an ordinary user (`[agent] user = "agent"`) instead of root. With an invalid API key, `gemini-cli` and `claude-code` both installed and started as that user on `g50`; the
 other nine tasks were not checked this way. No model has been re-run on the fixed tasks.
+
+Internet: the tasks used to leave the agent on the public internet, where it could open this repository and read the solutions.
+The agent phase now uses an empty allowlist, so a model run must name its own API host:
+
+    harbor run -p candidates/TASK -a gemini-cli -m google/gemini-3-flash-preview --allow-agent-host generativelanguage.googleapis.com
+
+Tested on `g50`: GitHub and PyPI blocked, the Gemini host reachable. With the allowlist on, the correct solution still scores 1 and
+the pipeline attack 0 on all ten tasks; the other attacks were last run before it was added. A search tool that runs on the model
+provider's own servers is not blocked by this.
 
 Limits: these are the attacks we thought of, not a proof that none exists. Only one correct solution per task was tested.
 

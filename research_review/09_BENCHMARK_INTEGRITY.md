@@ -147,6 +147,7 @@ failure. That is why this dossier derives validity from the **trajectory** (did 
   Task 02 also computes each reference after the pipeline has finished, keeps it in a root-only directory and refuses links.
   Each instruction now says that only `/workspace` is carried over.
   The agent itself also works as an ordinary user instead of root.
+  It no longer has open internet access, from which it could have read this repository's solutions.
 - **Evidence.** `tools/grader_hardening/` holds the attack suite. The reference-file hole was confirmed by running it: full marks before, 0 after. Results before and after: `tools/grader_hardening/RESULTS.md`.
 - **Effect on published scores.** A text search of the 189 trajectory and log files in this repository found no sign that a
   model used these holes. The complete Gemini job folders are not in the repository, so this is not proof.

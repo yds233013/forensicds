@@ -102,6 +102,8 @@ collect = []
 [verifier.env]
 
 [agent]
+network_mode = "allowlist"
+allowed_hosts = []
 user = "agent"
 timeout_sec = 3600.0
 

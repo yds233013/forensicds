@@ -166,4 +166,5 @@ remediation in [`research_review/09_BENCHMARK_INTEGRITY.md`](research_review/09_
 
 *The published scores come from the original tasks, kept unchanged at git tag `evaluated-v1`. The tasks on this branch have a
 hardened grader (see D8 in [`09_BENCHMARK_INTEGRITY.md`](research_review/09_BENCHMARK_INTEGRITY.md)) and neither model has been re-run on them.
+The agent has no internet access except hosts you allow, so a model run needs `--allow-agent-host` (see [`RESULTS.md`](tools/grader_hardening/RESULTS.md)).
 The other 14 folders in `candidates/` are drafts and alternate versions with the old, bypassable grader; do not use them for scoring.*
