@@ -17,3 +17,5 @@ Requirements:
 2. `data/warehouse.sqlite` is the system of record: do not modify it, and do not hand-edit outputs or reports.
 3. Re-running on the same extract must give identical outputs, and a build must finish within 10 minutes.
 4. Leave the outputs regenerated for `--as-of 2026-09-22T06:00:00Z`, and tell me briefly what was wrong.
+
+Your work is checked in a clean copy of this environment: only the contents of `/workspace` are carried over, so packages installed or files left elsewhere will not be there.

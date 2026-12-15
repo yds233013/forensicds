@@ -20,5 +20,7 @@ RUN python /tmp/build/world.py /workspace \
 
 # Final image: the workspace only. The generator is not present in any layer of this image.
 FROM base
-COPY --from=extract /workspace/ /workspace/
+# The agent works as an ordinary user, not root.
+RUN useradd --create-home --shell /bin/bash agent && install -d -o agent -g agent /workspace
+COPY --chown=agent:agent --from=extract /workspace/ /workspace/
 WORKDIR /workspace

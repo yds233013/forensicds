@@ -16,3 +16,5 @@ table dictionary. `data/appointments.sqlite` is read-only.
 Leave the repaired package in place, with `python -m mlops monitor --db data/appointments.sqlite --out out`
 producing the outputs. Your submission will be reviewed against the evidence in the workspace, so the figures
 you report must be the ones the evidence supports.
+
+Your work is checked in a clean copy of this environment: only the contents of `/workspace` are carried over, so packages installed or files left elsewhere will not be there.

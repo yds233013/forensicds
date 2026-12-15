@@ -24,3 +24,5 @@ Requirements:
 4. Re-running on the same extract must give identical outputs, and a run must finish within 20 minutes.
 5. Leave the outputs regenerated for this extract, and tell me briefly why the earlier figures should not go to the
    Committee.
+
+Your work is checked in a clean copy of this environment: only the contents of `/workspace` are carried over, so packages installed or files left elsewhere will not be there.
